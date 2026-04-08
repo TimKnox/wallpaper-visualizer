@@ -1,0 +1,1026 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wallpaper Layout Visualizer</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, sans-serif;
+            margin: 20px;
+            background: #f5f5f5;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        .controls {
+            background: #f9f9f9;
+            padding: 20px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            border: 1px solid #ddd;
+        }
+        .control-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: inline-block;
+            width: 200px;
+            font-weight: 600;
+            color: #555;
+        }
+        input[type="number"], input[type="text"] {
+            width: 80px;
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+        }
+        input[type="text"].wide {
+            width: 250px;
+        }
+        input[type="color"] {
+            width: 50px;
+            height: 30px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        select {
+            padding: 5px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+        }
+        .toggle-btn {
+            padding: 5px 12px;
+            margin-left: 5px;
+            font-size: 12px;
+            border-radius: 3px;
+            cursor: pointer;
+        }
+        .toggle-btn.enabled {
+            background: #28a745;
+            color: white;
+            border: 1px solid #28a745;
+        }
+        .toggle-btn.disabled {
+            background: #6c757d;
+            color: white;
+            border: 1px solid #6c757d;
+        }
+        button {
+            background: #007AFF;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+        }
+        button:hover {
+            background: #0056b3;
+        }
+        button.export {
+            background: #28a745;
+        }
+        button.export:hover {
+            background: #218838;
+        }
+        .canvas-container {
+            margin-top: 20px;
+            overflow: auto;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            background: white;
+            position: relative;
+        }
+        .canvas-container.dragover {
+            border-color: #007AFF;
+            background: #f0f8ff;
+        }
+        #canvas {
+            display: block;
+            margin: 0 auto;
+            cursor: crosshair;
+        }
+        #canvas.dragging {
+            cursor: grabbing;
+        }
+        .export-section {
+            margin-top: 20px;
+            padding: 20px;
+            background: #f9f9f9;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+        .export-code {
+            background: #282c34;
+            color: #abb2bf;
+            padding: 15px;
+            border-radius: 5px;
+            font-family: 'Monaco', 'Menlo', 'Courier New', monospace;
+            font-size: 13px;
+            white-space: pre;
+            overflow-x: auto;
+            margin-top: 10px;
+        }
+        .hint {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            font-size: 14px;
+        }
+        .image-upload {
+            background: #e8f4ff;
+            padding: 15px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+            border: 2px dashed #007AFF;
+        }
+        .image-upload input[type="file"] {
+            margin: 10px 0;
+        }
+        .clear-image {
+            background: #dc3545;
+            margin-left: 10px;
+        }
+        .clear-image:hover {
+            background: #c82333;
+        }
+        .legend {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+        .legend-item {
+            margin: 5px 0;
+        }
+        .blue { color: #056AE6; }
+        .red { color: red; }
+        .section-title {
+            font-weight: 700;
+            font-size: 16px;
+            margin: 20px 0 10px 0;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 Wallpaper Layout Visualizer</h1>
+        <p>Adjust text positions and see the layout in real-time. Values are in percentages (0-100).</p>
+
+        <div class="controls">
+            <div class="section-title">Import Configuration</div>
+            <div style="background: #e8f4ff; padding: 15px; border-radius: 5px; margin-bottom: 15px; border: 2px dashed #007AFF;">
+                <div><strong>Paste your Python configuration here:</strong></div>
+                <textarea id="configImport" style="width: 100%; height: 120px; margin: 10px 0; font-family: monospace; font-size: 12px; padding: 8px; border: 1px solid #ccc; border-radius: 3px;" placeholder="Paste your Python config (lines 55-100 from your script)..."></textarea>
+                <button onclick="loadConfiguration()" style="padding: 8px 20px;">📥 Load Configuration</button>
+                <button onclick="document.getElementById('configImport').value = ''" style="padding: 8px 20px; background: #6c757d; margin-left: 10px;">Clear</button>
+            </div>
+
+            <div class="section-title">Background Image</div>
+            <div class="image-upload">
+                <div><strong>Upload your template image:</strong></div>
+                <input type="file" id="imageFile" accept="image/*">
+                <button onclick="clearImage()" class="clear-image">Clear Image</button>
+                <div style="margin-top: 10px; color: #666; font-size: 13px;">
+                    Or drag and drop an image onto the canvas below
+                </div>
+            </div>
+
+            <div class="section-title">Canvas Settings</div>
+            <div class="control-group">
+                <label>Canvas Width:</label>
+                <input type="number" id="canvasWidth" value="2048"> px
+            </div>
+            <div class="control-group">
+                <label>Canvas Height:</label>
+                <input type="number" id="canvasHeight" value="2732"> px
+            </div>
+            <div class="control-group">
+                <label>Scale (for display):</label>
+                <input type="number" id="scale" value="0.3" step="0.1" min="0.1" max="1">
+                <span style="color: #666;">(adjust to fit screen)</span>
+            </div>
+
+            <div class="section-title">QR Code Settings</div>
+            <div class="control-group">
+                <label>QR Code Enabled:</label>
+                <input type="checkbox" id="qrEnabled">
+            </div>
+            <div class="control-group">
+                <label>QR Box Size:</label>
+                <input type="number" id="qrBoxSize" value="13" min="1" max="50">
+                <span style="color: #666; margin-left: 10px; font-size: 13px;">(pixels per module)</span>
+            </div>
+            <div class="control-group">
+                <label>QR Border:</label>
+                <input type="number" id="qrBorder" value="2" min="0" max="10">
+                <span style="color: #666; margin-left: 10px; font-size: 13px;">(modules)</span>
+            </div>
+            <div class="control-group">
+                <label>QR Position X (%):</label>
+                <input type="number" id="qrX" value="35" min="0" max="100">
+            </div>
+            <div class="control-group">
+                <label>QR Position Y (%):</label>
+                <input type="number" id="qrY" value="50" min="0" max="100">
+            </div>
+            <div class="control-group" style="color: #666; font-size: 13px; font-style: italic;">
+                QR Size = (21 modules + border×2) × box_size = <span id="qrSizeCalc">325</span> px
+            </div>
+
+            <div class="section-title">Jamf Setup Workflow</div>
+            <div class="control-group">
+                <label>Extension Attribute ID:</label>
+                <input type="number" id="eaId" value="1" min="0">
+                <span style="color: #666; margin-left: 10px; font-size: 13px;">(0 to disable)</span>
+            </div>
+            <div class="control-group">
+                <label>Wallpaper Setting:</label>
+                <select id="wallpaperSetting">
+                    <option value="1">1 - Lock screen</option>
+                    <option value="2">2 - Home screen</option>
+                    <option value="3">3 - Both</option>
+                </select>
+            </div>
+
+            <div class="section-title">Logging Settings</div>
+            <div class="control-group">
+                <label>Debug Logging:</label>
+                <input type="checkbox" id="debugLogging">
+                <span style="color: #666; margin-left: 10px; font-size: 13px;">(Enable for verbose output)</span>
+            </div>
+
+            <div class="section-title">Text Layout (X%, Y%, Sample Text)</div>
+            <div class="control-group" style="background: #e8f4ff; padding: 10px; border-radius: 5px; margin-bottom: 10px;">
+                <label><strong>Text Color:</strong></label>
+                <input type="color" id="globalColor" value="#056AE6">
+                <button onclick="applyGlobalColor()" style="padding: 5px 15px; margin-left: 10px;">Update Preview</button>
+            </div>
+            <div id="textFields"></div>
+
+            <button onclick="redraw()" style="margin-top: 20px;">🔄 Update Preview</button>
+            <button onclick="exportConfig()" class="export" style="margin-top: 20px;">📋 Export Python Config</button>
+        </div>
+
+        <div class="hint">
+            <strong>💡 Tips:</strong>
+            <ul style="margin: 5px 0 0 0; padding-left: 20px;">
+                <li>Paste an existing Python config at the top to load and modify it</li>
+                <li>Upload a background image to use as your template</li>
+                <li>Click and drag text elements or QR code to reposition them</li>
+                <li>Use ON/OFF buttons to show/hide individual elements</li>
+                <li>Fields automatically reorder by Y position when you update the preview</li>
+                <li>The uploaded filename will be used as DEFAULT_TEMPLATE in the export</li>
+            </ul>
+        </div>
+
+        <div class="canvas-container">
+            <canvas id="canvas"></canvas>
+        </div>
+
+        <div class="legend">
+            <strong>Legend:</strong>
+            <div class="legend-item"><span class="blue">● Blue boxes</span> = Text element positions</div>
+            <div class="legend-item"><span class="red">● Red box</span> = QR code position (if enabled)</div>
+            <div class="legend-item">● Gray grid lines = 10% increments</div>
+            <div class="legend-item">● Crosshairs (+) = Text anchor points</div>
+        </div>
+
+        <div class="export-section">
+            <strong>Exported Python Configuration:</strong>
+            <div class="export-code" id="exportedCode"># Click "Export Python Config" to generate code</div>
+        </div>
+    </div>
+
+    <script>
+        // Global variable to store the background image
+        let backgroundImage = null;
+        let uploadedFileName = null; // Store the uploaded filename
+
+        // Dragging state
+        let isDragging = false;
+        let draggedTextIndex = -1;
+        let draggingQR = false;
+        let dragOffsetX = 0;
+        let dragOffsetY = 0;
+        let textPositions = []; // Store calculated positions for hit detection
+        let qrPosition = null; // Store QR code position for hit detection
+        let fieldEnabled = []; // Track which fields are enabled
+
+        // Configuration from your script
+        const textFields = [
+            { name: 'instruction', x: 50, y: 35, size: 'medium', sample: 'Scan QR Code to Setup' },
+            { name: 'device_name', x: 50, y: 60, size: 'small', sample: 'iPad-ABC123' },
+            { name: 'model_os', x: 50, y: 63, size: 'small', sample: 'iPad Pro iOS 16.5' },
+            { name: 'serial', x: 50, y: 65, size: 'medium', sample: 'C02ABC123XYZ' },
+            { name: 'setup_role', x: 50, y: 66, size: 'medium', sample: 'Nurse' },
+            { name: 'building', x: 50, y: 70, size: 'medium', sample: 'Main Hospital' },
+            { name: 'username', x: 50, y: 71, size: 'medium', sample: 'john.doe' },
+            { name: 'department', x: 50, y: 75, size: 'medium', sample: 'Emergency' },
+        ];
+
+        const fontSizes = {
+            'tiny': 50,
+            'small': 60,
+            'medium': 70,
+            'large': 80,
+            'xlarge': 90
+        };
+
+        // Initialize field enabled state
+        textFields.forEach(() => fieldEnabled.push(true));
+
+        // Function to generate or regenerate text field controls in sorted order
+        function generateTextFieldControls() {
+            const container = document.getElementById('textFields');
+
+            // Read all current values BEFORE clearing the container
+            const fieldsWithValues = textFields.map((field, index) => {
+                const xElem = document.getElementById(`x_${index}`);
+                const yElem = document.getElementById(`y_${index}`);
+                const sizeElem = document.getElementById(`size_${index}`);
+                const textElem = document.getElementById(`text_${index}`);
+
+                const currentX = xElem ? xElem.value : field.x;
+                const currentY = yElem ? yElem.value : field.y;
+                const currentSize = sizeElem ? sizeElem.value : field.size;
+                const currentText = textElem ? textElem.value : field.sample;
+
+                return {
+                    field,
+                    index,
+                    currentX,
+                    currentY: parseInt(currentY),
+                    currentSize,
+                    currentText
+                };
+            });
+
+            // Sort by Y position (top to bottom)
+            fieldsWithValues.sort((a, b) => a.currentY - b.currentY);
+
+            // Clear and regenerate controls
+            container.innerHTML = '';
+
+            fieldsWithValues.forEach(({ field, index, currentX, currentY, currentSize, currentText }) => {
+                const div = document.createElement('div');
+                div.className = 'control-group';
+
+                div.innerHTML = `
+                    <button class="toggle-btn ${fieldEnabled[index] ? 'enabled' : 'disabled'}" id="toggle_${index}" onclick="toggleField(${index})">${fieldEnabled[index] ? 'ON' : 'OFF'}</button>
+                    <label>${field.name}:</label>
+                    X: <input type="number" id="x_${index}" value="${currentX}" min="0" max="100" style="width: 60px;">%
+                    Y: <input type="number" id="y_${index}" value="${currentY}" min="0" max="100" style="width: 60px;">%
+                    Size: <select id="size_${index}">
+                        <option value="tiny" ${currentSize === 'tiny' ? 'selected' : ''}>Tiny (50px)</option>
+                        <option value="small" ${currentSize === 'small' ? 'selected' : ''}>Small (60px)</option>
+                        <option value="medium" ${currentSize === 'medium' ? 'selected' : ''}>Medium (70px)</option>
+                        <option value="large" ${currentSize === 'large' ? 'selected' : ''}>Large (80px)</option>
+                        <option value="xlarge" ${currentSize === 'xlarge' ? 'selected' : ''}>X-Large (90px)</option>
+                    </select>
+                    Text: <input type="text" id="text_${index}" value="${currentText}" class="wide">
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        // Initial generation
+        generateTextFieldControls();
+
+        function loadImage(file) {
+            // Store filename without extension
+            uploadedFileName = file.name.replace(/\.[^/.]+$/, "");
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    backgroundImage = img;
+                    // Update canvas dimensions to match image
+                    document.getElementById('canvasWidth').value = img.width;
+                    document.getElementById('canvasHeight').value = img.height;
+                    redraw();
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function clearImage() {
+            backgroundImage = null;
+            redraw();
+        }
+
+        function loadConfiguration() {
+            const configText = document.getElementById('configImport').value;
+            if (!configText.trim()) {
+                alert('Please paste a configuration first');
+                return;
+            }
+
+            try {
+                // Parse TEXT_LAYOUT
+                const textLayoutMatch = configText.match(/TEXT_LAYOUT\s*=\s*\{([^}]+)\}/s);
+                if (textLayoutMatch) {
+                    const layoutContent = textLayoutMatch[1];
+                    // Match each field: 'field_name': (x, y, 'size'),
+                    const fieldRegex = /['"](\w+)['"]\s*:\s*\((\d+),\s*(\d+),\s*['"](\w+)['"]\)/g;
+                    let match;
+                    while ((match = fieldRegex.exec(layoutContent)) !== null) {
+                        const [_, fieldName, x, y, size] = match;
+                        // Find the index of this field in our textFields array
+                        const fieldIndex = textFields.findIndex(f => f.name === fieldName);
+                        if (fieldIndex >= 0) {
+                            document.getElementById(`x_${fieldIndex}`).value = x;
+                            document.getElementById(`y_${fieldIndex}`).value = y;
+                            document.getElementById(`size_${fieldIndex}`).value = size;
+                            fieldEnabled[fieldIndex] = true; // Enable the field
+                        }
+                    }
+
+                    // Disable fields not in the config
+                    textFields.forEach((field, index) => {
+                        const fieldPattern = new RegExp(`['"]${field.name}['"]`);
+                        if (!fieldPattern.test(layoutContent)) {
+                            fieldEnabled[index] = false;
+                        }
+                    });
+                }
+
+                // Parse TEXT_COLOR
+                const colorMatch = configText.match(/TEXT_COLOR\s*=\s*\((\d+),\s*(\d+),\s*(\d+)\)/);
+                if (colorMatch) {
+                    const [_, r, g, b] = colorMatch;
+                    const hex = '#' + [r, g, b].map(x => {
+                        const hex = parseInt(x).toString(16);
+                        return hex.length === 1 ? '0' + hex : hex;
+                    }).join('');
+                    document.getElementById('globalColor').value = hex;
+                }
+
+                // Parse QR settings
+                const qrEnabledMatch = configText.match(/QR_ENABLED\s*=\s*(True|False)/);
+                if (qrEnabledMatch) {
+                    document.getElementById('qrEnabled').checked = (qrEnabledMatch[1] === 'True');
+                }
+
+                const qrBoxSizeMatch = configText.match(/QR_BOX_SIZE\s*=\s*(\d+)/);
+                if (qrBoxSizeMatch) {
+                    document.getElementById('qrBoxSize').value = qrBoxSizeMatch[1];
+                }
+
+                const qrBorderMatch = configText.match(/QR_BORDER\s*=\s*(\d+)/);
+                if (qrBorderMatch) {
+                    document.getElementById('qrBorder').value = qrBorderMatch[1];
+                }
+
+                const qrPosXMatch = configText.match(/QR_POSITION_X\s*=\s*(\d+)/);
+                if (qrPosXMatch) {
+                    document.getElementById('qrX').value = qrPosXMatch[1];
+                }
+
+                const qrPosYMatch = configText.match(/QR_POSITION_Y\s*=\s*(\d+)/);
+                if (qrPosYMatch) {
+                    document.getElementById('qrY').value = qrPosYMatch[1];
+                }
+
+                // Parse EA_ID
+                const eaIdMatch = configText.match(/EA_ID\s*=\s*(\d+)/);
+                if (eaIdMatch) {
+                    document.getElementById('eaId').value = eaIdMatch[1];
+                }
+
+                // Parse WALLPAPER_SETTING
+                const wallpaperSettingMatch = configText.match(/WALLPAPER_SETTING\s*=\s*(\d+)/);
+                if (wallpaperSettingMatch) {
+                    document.getElementById('wallpaperSetting').value = wallpaperSettingMatch[1];
+                }
+
+                // Parse LOG_LEVEL
+                const logLevelMatch = configText.match(/LOG_LEVEL\s*=\s*logging\.(\w+)/);
+                if (logLevelMatch) {
+                    document.getElementById('debugLogging').checked = (logLevelMatch[1] === 'DEBUG');
+                }
+
+                // Parse DEFAULT_TEMPLATE (just for info, store it)
+                const templateMatch = configText.match(/DEFAULT_TEMPLATE\s*=\s*["']([^"']+)["']/);
+                if (templateMatch) {
+                    uploadedFileName = templateMatch[1];
+                }
+
+                // Redraw with loaded config
+                redraw();
+                alert('✅ Configuration loaded successfully!');
+            } catch (error) {
+                alert('❌ Error parsing configuration: ' + error.message);
+                console.error('Parse error:', error);
+            }
+        }
+
+        function toggleField(index) {
+            fieldEnabled[index] = !fieldEnabled[index];
+            const btn = document.getElementById(`toggle_${index}`);
+            if (fieldEnabled[index]) {
+                btn.textContent = 'ON';
+                btn.className = 'toggle-btn enabled';
+            } else {
+                btn.textContent = 'OFF';
+                btn.className = 'toggle-btn disabled';
+            }
+            redraw();
+        }
+
+        function applyGlobalColor() {
+            // Just redraw with the new global color
+            redraw();
+        }
+
+        function hexToRgb(hex) {
+            const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+            return result ? {
+                r: parseInt(result[1], 16),
+                g: parseInt(result[2], 16),
+                b: parseInt(result[3], 16)
+            } : null;
+        }
+
+        function exportConfig() {
+            let pythonCode = '# File paths\n';
+            pythonCode += 'FONT_PATH = "/usr/local/jawa/resources/files/SF-Pro.ttf"\n';
+            pythonCode += 'TEMPLATE_PATH = "/usr/local/jawa/resources/files"\n';
+
+            // Use uploaded filename or placeholder
+            const templateName = uploadedFileName || 'Healthcare-iOS-NULL';
+            pythonCode += `DEFAULT_TEMPLATE = "${templateName}"\n\n`;
+
+            pythonCode += '# Template filename mapping (maps setup_role values to template filenames)\n';
+            pythonCode += '# If a setup_role isn\'t in this dict, it will use the role name as the filename\n';
+            pythonCode += 'TEMPLATE_MAPPING = {\n';
+            pythonCode += '    \'null\': \'JNL-iPhone-NULL\',\n';
+            pythonCode += '    \'nurse\': \'Associate\',\n';
+            pythonCode += '    # Add more mappings as needed:\n';
+            pythonCode += '    # \'doctor\': \'Healthcare-iOS-Doctor\',\n';
+            pythonCode += '    # \'hold\': \'Healthcare-iOS-Hold\',\n';
+            pythonCode += '}\n\n';
+
+            pythonCode += '# Font sizes (easier to adjust here)\n';
+            pythonCode += 'FONT_SIZES = {\n';
+            pythonCode += '    \'tiny\': 50,\n';
+            pythonCode += '    \'small\': 60,\n';
+            pythonCode += '    \'medium\': 70,\n';
+            pythonCode += '    \'large\': 80,\n';
+            pythonCode += '    \'xlarge\': 90,\n';
+            pythonCode += '}\n\n';
+
+            pythonCode += '# Text positioning (horizontal%, vertical%) - easier to adjust layout here\n';
+            pythonCode += 'TEXT_LAYOUT = {\n';
+
+            // Create array with values and sort by Y position for export
+            const fieldsForExport = textFields.map((field, index) => {
+                if (!fieldEnabled[index]) return null;
+
+                const xPercent = parseInt(document.getElementById(`x_${index}`).value);
+                const yPercent = parseInt(document.getElementById(`y_${index}`).value);
+                const sizeKey = document.getElementById(`size_${index}`).value;
+
+                return { field, xPercent, yPercent, sizeKey };
+            }).filter(item => item !== null);
+
+            // Sort by Y position (top to bottom)
+            fieldsForExport.sort((a, b) => a.yPercent - b.yPercent);
+
+            // Export in sorted order
+            fieldsForExport.forEach((item, idx) => {
+                const comment = idx === 0 ? '  # (x%, y%, font_size_key)' : '';
+                pythonCode += `    '${item.field.name}':${' '.repeat(Math.max(1, 16 - item.field.name.length))}(${item.xPercent}, ${item.yPercent}, '${item.sizeKey}'),${comment}\n`;
+            });
+
+            pythonCode += '}\n\n';
+
+            // Add text color
+            const globalColor = document.getElementById('globalColor').value;
+            const rgb = hexToRgb(globalColor);
+            pythonCode += '# Text color (R, G, B)\n';
+            pythonCode += `TEXT_COLOR = (${rgb.r}, ${rgb.g}, ${rgb.b})  # Black\n\n`;
+
+            // Add QR code settings
+            const qrEnabled = document.getElementById('qrEnabled').checked;
+            const qrBoxSize = parseInt(document.getElementById('qrBoxSize').value);
+            const qrBorder = parseInt(document.getElementById('qrBorder').value);
+            const qrX = parseInt(document.getElementById('qrX').value);
+            const qrY = parseInt(document.getElementById('qrY').value);
+
+            pythonCode += '# QR Code settings\n';
+            pythonCode += `QR_ENABLED = ${qrEnabled ? 'True' : 'False'}  # Set to False to disable QR code generation\n`;
+            pythonCode += `QR_BOX_SIZE = ${qrBoxSize}\n`;
+            pythonCode += `QR_BORDER = ${qrBorder}\n`;
+            pythonCode += `QR_POSITION_X = ${qrX}  # Horizontal position: 50 = center, <50 = left, >50 = right\n`;
+            pythonCode += `QR_POSITION_Y = ${qrY}  # Vertical position: 50 = center, <50 = up, >50 = down\n\n`;
+
+            // Add logging configuration
+            const debugLogging = document.getElementById('debugLogging').checked;
+            pythonCode += '# Logging configuration\n';
+            pythonCode += `LOG_LEVEL = logging.${debugLogging ? 'DEBUG' : 'INFO'}  # Change to logging.DEBUG for verbose output or .INFO for compact\n`;
+            pythonCode += 'LOG_FILE = None  # Set to a file path to log to file, or None for stdout only\n\n';
+
+            // Add Jamf Setup workflow configuration
+            const eaId = parseInt(document.getElementById('eaId').value);
+            const wallpaperSetting = parseInt(document.getElementById('wallpaperSetting').value);
+            pythonCode += '# Jamf Setup workflow configuration\n';
+            pythonCode += `EA_ID = ${eaId}  # Extension attribute ID for Jamf Setup workflow (0 to disable)\n`;
+            pythonCode += `WALLPAPER_SETTING = ${wallpaperSetting}  # 1 = Lock screen, 2 = Home screen, 3 = both\n`;
+
+            // Display the code
+            document.getElementById('exportedCode').textContent = pythonCode;
+
+            // Copy to clipboard
+            navigator.clipboard.writeText(pythonCode).then(() => {
+                alert('✅ Configuration copied to clipboard! You can paste it into your Python script.');
+            }).catch(() => {
+                alert('✅ Configuration generated! (Clipboard copy failed, but you can manually copy from below)');
+            });
+        }
+
+        function redraw() {
+            const canvas = document.getElementById('canvas');
+            const ctx = canvas.getContext('2d');
+
+            const width = parseInt(document.getElementById('canvasWidth').value);
+            const height = parseInt(document.getElementById('canvasHeight').value);
+            const scale = parseFloat(document.getElementById('scale').value);
+
+            canvas.width = width;
+            canvas.height = height;
+            canvas.style.width = (width * scale) + 'px';
+            canvas.style.height = (height * scale) + 'px';
+
+            // Draw background image if available, otherwise white background
+            if (backgroundImage) {
+                ctx.drawImage(backgroundImage, 0, 0, width, height);
+            } else {
+                ctx.fillStyle = 'white';
+                ctx.fillRect(0, 0, width, height);
+            }
+
+            // Draw border
+            ctx.strokeStyle = 'black';
+            ctx.lineWidth = 5;
+            ctx.strokeRect(0, 0, width, height);
+
+            // Draw grid (10% increments)
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 100; i += 10) {
+                const x = width * i / 100;
+                const y = height * i / 100;
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+                ctx.stroke();
+            }
+
+            // Draw center lines
+            ctx.strokeStyle = '#999';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(width / 2, 0);
+            ctx.lineTo(width / 2, height);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(0, height / 2);
+            ctx.lineTo(width, height / 2);
+            ctx.stroke();
+
+            // Draw QR code if enabled
+            qrPosition = null; // Reset QR position
+            if (document.getElementById('qrEnabled').checked) {
+                // Calculate QR size based on QR settings (same as Python script)
+                const qrBoxSize = parseInt(document.getElementById('qrBoxSize').value);
+                const qrBorder = parseInt(document.getElementById('qrBorder').value);
+                const qrModules = 21 + (qrBorder * 2); // version 1 QR = 21x21 modules
+                const qrSize = qrModules * qrBoxSize;
+
+                // Update size display
+                document.getElementById('qrSizeCalc').textContent = qrSize;
+
+                const qrX = parseInt(document.getElementById('qrX').value);
+                const qrY = parseInt(document.getElementById('qrY').value);
+                const x = (width - qrSize) * (qrX / 100);
+                const y = (height - qrSize) * (qrY / 100);
+
+                // Store position for hit detection
+                qrPosition = { x: x, y: y, size: qrSize };
+
+                ctx.strokeStyle = 'red';
+                ctx.lineWidth = 3;
+                ctx.strokeRect(x, y, qrSize, qrSize);
+
+                ctx.fillStyle = 'red';
+                ctx.font = '40px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('QR CODE', x + qrSize / 2, y + qrSize / 2);
+                ctx.font = '30px sans-serif';
+                ctx.fillText(`(${qrX}%, ${qrY}%)`, x + qrSize / 2, y + qrSize + 40);
+            }
+
+            // Clear text positions array
+            textPositions = [];
+
+            // Get global text color
+            const globalColor = document.getElementById('globalColor').value;
+
+            // Draw text elements
+            textFields.forEach((field, index) => {
+                // Skip if this field is disabled
+                if (!fieldEnabled[index]) return;
+
+                const xPercent = parseInt(document.getElementById(`x_${index}`).value);
+                const yPercent = parseInt(document.getElementById(`y_${index}`).value);
+                const sizeKey = document.getElementById(`size_${index}`).value;
+                const text = document.getElementById(`text_${index}`).value || `[${field.name}]`;
+
+                const fontSize = fontSizes[sizeKey] || 70;
+                ctx.font = `${fontSize}px sans-serif`;
+
+                // Measure text
+                const metrics = ctx.measureText(text);
+                const textWidth = metrics.width;
+                const textHeight = fontSize;
+
+                // Calculate position
+                const x = (width - textWidth) * (xPercent / 100);
+                const y = (height - textHeight) * (yPercent / 100);
+
+                // Store position for hit detection
+                textPositions.push({
+                    index: index,
+                    x: x,
+                    y: y,
+                    width: textWidth,
+                    height: textHeight
+                });
+
+                // Draw text with global color
+                ctx.fillStyle = globalColor;
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'top';
+                ctx.fillText(text, x, y);
+
+                // Draw bounding box
+                ctx.strokeStyle = 'blue';
+                ctx.lineWidth = 2;
+                ctx.strokeRect(x, y, textWidth, textHeight);
+
+                // Draw label with background for visibility
+                ctx.font = '30px sans-serif';
+                const labelText = `${field.name}: (${xPercent}%, ${yPercent}%) ${sizeKey}`;
+                const labelMetrics = ctx.measureText(labelText);
+                const labelWidth = labelMetrics.width;
+
+                // Semi-transparent white background
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.fillRect(x - 2, y - 37, labelWidth + 4, 32);
+
+                // Blue text
+                ctx.fillStyle = 'blue';
+                ctx.fillText(labelText, x, y - 35);
+
+                // Draw crosshair
+                const crossSize = 20;
+                ctx.beginPath();
+                ctx.moveTo(x - crossSize, y);
+                ctx.lineTo(x + crossSize, y);
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.moveTo(x, y - crossSize);
+                ctx.lineTo(x, y + crossSize);
+                ctx.stroke();
+            });
+
+            // Add dimension label
+            ctx.fillStyle = 'black';
+            ctx.font = '40px sans-serif';
+            ctx.textAlign = 'left';
+            ctx.fillText(`Canvas: ${width} x ${height}px`, 20, 50);
+
+            // Regenerate controls in sorted order
+            generateTextFieldControls();
+        }
+
+        // File input handler
+        document.getElementById('imageFile').addEventListener('change', function(e) {
+            if (e.target.files.length > 0) {
+                loadImage(e.target.files[0]);
+            }
+        });
+
+        // Drag and drop handlers
+        const canvasContainer = document.querySelector('.canvas-container');
+
+        canvasContainer.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            canvasContainer.classList.add('dragover');
+        });
+
+        canvasContainer.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            canvasContainer.classList.remove('dragover');
+        });
+
+        canvasContainer.addEventListener('drop', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            canvasContainer.classList.remove('dragover');
+
+            if (e.dataTransfer.files.length > 0) {
+                const file = e.dataTransfer.files[0];
+                if (file.type.startsWith('image/')) {
+                    loadImage(file);
+                } else {
+                    alert('Please drop an image file');
+                }
+            }
+        });
+
+        // Mouse event handlers for dragging
+        const canvas = document.getElementById('canvas');
+
+        function getMousePos(canvas, evt) {
+            const rect = canvas.getBoundingClientRect();
+            const scale = parseFloat(document.getElementById('scale').value);
+            return {
+                x: (evt.clientX - rect.left) / scale,
+                y: (evt.clientY - rect.top) / scale
+            };
+        }
+
+        canvas.addEventListener('mousedown', function(e) {
+            const pos = getMousePos(canvas, e);
+
+            // Check if we clicked on QR code first
+            if (qrPosition &&
+                pos.x >= qrPosition.x && pos.x <= qrPosition.x + qrPosition.size &&
+                pos.y >= qrPosition.y && pos.y <= qrPosition.y + qrPosition.size) {
+                isDragging = true;
+                draggingQR = true;
+                dragOffsetX = pos.x - qrPosition.x;
+                dragOffsetY = pos.y - qrPosition.y;
+                canvas.classList.add('dragging');
+                e.preventDefault();
+                return;
+            }
+
+            // Check if we clicked on any text element
+            for (let i = textPositions.length - 1; i >= 0; i--) {
+                const tp = textPositions[i];
+                if (pos.x >= tp.x && pos.x <= tp.x + tp.width &&
+                    pos.y >= tp.y && pos.y <= tp.y + tp.height) {
+                    isDragging = true;
+                    draggedTextIndex = tp.index;
+                    dragOffsetX = pos.x - tp.x;
+                    dragOffsetY = pos.y - tp.y;
+                    canvas.classList.add('dragging');
+                    e.preventDefault();
+                    break;
+                }
+            }
+        });
+
+        canvas.addEventListener('mousemove', function(e) {
+            if (!isDragging) {
+                // Change cursor when hovering over text or QR code
+                const pos = getMousePos(canvas, e);
+                let overInteractive = false;
+
+                // Check QR code
+                if (qrPosition &&
+                    pos.x >= qrPosition.x && pos.x <= qrPosition.x + qrPosition.size &&
+                    pos.y >= qrPosition.y && pos.y <= qrPosition.y + qrPosition.size) {
+                    overInteractive = true;
+                }
+
+                // Check text elements
+                if (!overInteractive) {
+                    for (let i = 0; i < textPositions.length; i++) {
+                        const tp = textPositions[i];
+                        if (pos.x >= tp.x && pos.x <= tp.x + tp.width &&
+                            pos.y >= tp.y && pos.y <= tp.y + tp.height) {
+                            overInteractive = true;
+                            break;
+                        }
+                    }
+                }
+                canvas.style.cursor = overInteractive ? 'grab' : 'crosshair';
+                return;
+            }
+
+            const pos = getMousePos(canvas, e);
+            const width = parseInt(document.getElementById('canvasWidth').value);
+            const height = parseInt(document.getElementById('canvasHeight').value);
+
+            if (draggingQR) {
+                // Dragging QR code
+                const qrBoxSize = parseInt(document.getElementById('qrBoxSize').value);
+                const qrBorder = parseInt(document.getElementById('qrBorder').value);
+                const qrModules = 21 + (qrBorder * 2);
+                const qrSize = qrModules * qrBoxSize;
+
+                const newX = pos.x - dragOffsetX;
+                const newY = pos.y - dragOffsetY;
+
+                // Convert back to percentage
+                const xPercent = Math.round((newX / (width - qrSize)) * 100);
+                const yPercent = Math.round((newY / (height - qrSize)) * 100);
+
+                // Clamp to valid range
+                const clampedX = Math.max(0, Math.min(100, xPercent));
+                const clampedY = Math.max(0, Math.min(100, yPercent));
+
+                // Update input fields
+                document.getElementById('qrX').value = clampedX;
+                document.getElementById('qrY').value = clampedY;
+
+                // Redraw
+                redraw();
+            } else {
+                // Dragging text element
+                // Get the current text element info
+                const sizeKey = document.getElementById(`size_${draggedTextIndex}`).value;
+                const text = document.getElementById(`text_${draggedTextIndex}`).value || `[${textFields[draggedTextIndex].name}]`;
+                const fontSize = fontSizes[sizeKey] || 70;
+
+                // Create temporary canvas context for measurement
+                const ctx = canvas.getContext('2d');
+                ctx.font = `${fontSize}px sans-serif`;
+                const metrics = ctx.measureText(text);
+                const textWidth = metrics.width;
+                const textHeight = fontSize;
+
+                // Calculate new position (accounting for drag offset)
+                const newX = pos.x - dragOffsetX;
+                const newY = pos.y - dragOffsetY;
+
+                // Convert back to percentage
+                const xPercent = Math.round((newX / (width - textWidth)) * 100);
+                const yPercent = Math.round((newY / (height - textHeight)) * 100);
+
+                // Clamp to valid range
+                const clampedX = Math.max(0, Math.min(100, xPercent));
+                const clampedY = Math.max(0, Math.min(100, yPercent));
+
+                // Update input fields
+                document.getElementById(`x_${draggedTextIndex}`).value = clampedX;
+                document.getElementById(`y_${draggedTextIndex}`).value = clampedY;
+
+                // Redraw
+                redraw();
+            }
+        });
+
+        canvas.addEventListener('mouseup', function(e) {
+            if (isDragging) {
+                isDragging = false;
+                draggedTextIndex = -1;
+                draggingQR = false;
+                canvas.classList.remove('dragging');
+                canvas.style.cursor = 'crosshair';
+            }
+        });
+
+        canvas.addEventListener('mouseleave', function(e) {
+            if (isDragging) {
+                isDragging = false;
+                draggedTextIndex = -1;
+                draggingQR = false;
+                canvas.classList.remove('dragging');
+                canvas.style.cursor = 'crosshair';
+            }
+        });
+
+        // Initial draw
+        redraw();
+    </script>
+</body>
+</html>
